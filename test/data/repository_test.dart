@@ -67,6 +67,64 @@ void main() {
         isNull,
       );
     });
+
+    test('normalizes +84 and 84 Vietnamese phone formats', () {
+      expect(AuthValidator.normalizePhone('+84 901-234.567'), '0901234567');
+      expect(AuthValidator.normalizePhone('84901234567'), '0901234567');
+      expect(AuthValidator.isEmailIdentifier('demo@bepnhanh.vn'), isTrue);
+      expect(AuthValidator.isEmailIdentifier('+84 901 234 567'), isFalse);
+    });
+
+    test('validates login, password change, and profile updates', () {
+      expect(
+        AuthValidator.validateLogin(identifier: '', password: 'secret123'),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validateLogin(
+          identifier: '+84 901 234 567',
+          password: 'secret123',
+        ),
+        isNull,
+      );
+      expect(
+        AuthValidator.validateLogin(
+          identifier: 'demo@bepnhanh.vn',
+          password: '123',
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validatePasswordChange(
+          currentPassword: 'oldPassword',
+          newPassword: 'oldPassword',
+          confirmNewPassword: 'oldPassword',
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validatePasswordChange(
+          currentPassword: 'oldPassword',
+          newPassword: 'newPassword123',
+          confirmNewPassword: 'newPassword123',
+        ),
+        isNull,
+      );
+      expect(
+        AuthValidator.validateProfileUpdate(
+          fullName: 'Nguyễn Lý Minh Long',
+          phone: '+84 912 345 678',
+        ),
+        isNull,
+      );
+      expect(
+        AuthValidator.validateProfileUpdate(
+          fullName: 'L',
+          phone: '0912345678',
+        ),
+        isNotNull,
+      );
+    });
   });
 
   group('SupabaseConfig', () {
