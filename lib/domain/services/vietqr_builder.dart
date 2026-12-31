@@ -53,6 +53,15 @@ class VietQrBuilder {
     return crc.toRadixString(16).toUpperCase().padLeft(4, '0');
   }
 
+  /// Verifies that [payload] ends with a valid EMVCo CRC-16/CCITT-FALSE tag (`6304` + 4 hex chars).
+  bool verifyCrc(String payload) {
+    if (payload.length < 8) return false;
+    final body = payload.substring(0, payload.length - 4);
+    if (!body.endsWith('6304')) return false;
+    final embeddedCrc = payload.substring(payload.length - 4).toUpperCase();
+    return embeddedCrc == crc16CcittFalse(body);
+  }
+
   String _tlv(String tag, String value) {
     final len = value.length.toString().padLeft(2, '0');
     return '$tag$len$value';
