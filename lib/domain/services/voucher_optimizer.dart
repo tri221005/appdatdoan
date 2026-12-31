@@ -11,6 +11,27 @@ class VoucherNudge {
   final Voucher voucher;
   final int additionalSpendVnd;
   final int additionalSavingsVnd;
+
+  /// Human-readable Vietnamese unlock hint for Cart & Checkout banners.
+  String formatNudgeMessageVi() {
+    final spend = _formatVndCompact(additionalSpendVnd);
+    final save = _formatVndCompact(additionalSavingsVnd);
+    return 'Thêm $spend để mở khóa mã ${voucher.code} (giảm thêm $save)';
+  }
+
+  static String _formatVndCompact(int amountVnd) {
+    final digits = amountVnd.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      final remaining = digits.length - i;
+      buffer.write(digits[i]);
+      if (remaining > 1 && remaining % 3 == 1) {
+        buffer.write('.');
+      }
+    }
+    buffer.write('đ');
+    return buffer.toString();
+  }
 }
 
 class VoucherOptimizationResult {
