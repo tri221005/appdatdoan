@@ -1,0 +1,48 @@
+# Code Ownership — BếpNhanh (appdatdoan)
+# Tự động gắn reviewer theo phạm vi module phụ trách của từng thành viên.
+
+# Mặc định / cấu hình chung dự án (Tech Lead + Release Owner)
+* @minhlong234576-maker @tamnguyen060505-netizen
+
+# ------------------------------------------------------------------
+# 1. @minhlong234576-maker — Tech Lead: Auth, Supabase, Data & Core Routing
+# ------------------------------------------------------------------
+/supabase/ @minhlong234576-maker
+/lib/data/ @minhlong234576-maker
+/lib/domain/models/user_account.dart @minhlong234576-maker
+/lib/domain/models/address.dart @minhlong234576-maker
+/lib/domain/services/auth_validator.dart @minhlong234576-maker
+/lib/ui/core/providers.dart @minhlong234576-maker
+/lib/ui/core/router.dart @minhlong234576-maker
+/lib/ui/features/auth/ @minhlong234576-maker
+/lib/ui/features/profile/ @minhlong234576-maker
+/test/data/ @minhlong234576-maker
+/test/helpers/ @minhlong234576-maker
+
+# ------------------------------------------------------------------
+# 2. @minhtrong261205 — Feature Dev: Home, Menu, Pricing, Voucher & Cart
+# ------------------------------------------------------------------
+/lib/domain/models/restaurant.dart @minhtrong261205
+/lib/domain/models/cart.dart @minhtrong261205
+/lib/domain/models/voucher.dart @minhtrong261205
+/lib/domain/services/price_calculator.dart @minhtrong261205
+/lib/domain/services/voucher_optimizer.dart @minhtrong261205
+/lib/ui/core/theme.dart @minhtrong261205
+/lib/ui/core/formatters.dart @minhtrong261205
+/lib/ui/core/widgets/ @minhtrong261205
+/lib/ui/features/home/ @minhtrong261205
+/lib/ui/features/restaurant/ @minhtrong261205
+/lib/ui/features/cart/ @minhtrong261205
+
+# ------------------------------------------------------------------
+# 3. @tamnguyen060505-netizen — Feature Dev: Group Order, VietQR Payment & Live Map
+# ------------------------------------------------------------------
+/lib/domain/models/group_order.dart @tamnguyen060505-netizen
+/lib/domain/models/payment.dart @tamnguyen060505-netizen
+/lib/domain/models/order.dart @tamnguyen060505-netizen
+/lib/domain/services/split_bill_calculator.dart @tamnguyen060505-netizen
+/lib/domain/services/vietqr_builder.dart @tamnguyen060505-netizen
+/lib/domain/services/delivery_route_engine.dart @tamnguyen060505-netizen
+/lib/ui/features/group/ @tamnguyen060505-netizen
+/lib/ui/features/checkout/ @tamnguyen060505-netizen
+/lib/ui/features/orders/ @tamnguyen060505-netizen
