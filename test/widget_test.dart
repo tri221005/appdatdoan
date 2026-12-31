@@ -1,20 +1,16 @@
-import 'package:doan_app_dacdoan/data/app_database.dart';
 import 'package:doan_app_dacdoan/data/app_repository.dart';
-import 'package:doan_app_dacdoan/domain/services/password_hasher.dart';
 import 'package:doan_app_dacdoan/main.dart';
 import 'package:doan_app_dacdoan/ui/core/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'helpers/in_memory_app_repository.dart';
 
 void main() {
-  const testHasher = PasswordHasher(iterations: 100);
-
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
-    sqfliteFfiInit();
   });
 
   Future<AppRepository> pumpBepNhanh(
@@ -22,19 +18,10 @@ void main() {
     bool loggedIn = true,
     Duration? autoProgressInterval,
   }) async {
-    final database = await AppDatabase.open(
-      factory: databaseFactoryFfiNoIsolate,
-      customPath: inMemoryDatabasePath,
-      hasher: testHasher,
-    );
-    addTearDown(database.close);
-    final repo = AppRepository(database, hasher: testHasher);
+    final repo = InMemoryAppRepository();
 
     if (loggedIn) {
-      await repo.login(
-        identifier: AppDatabase.demoEmail,
-        password: AppDatabase.demoPasswordHint,
-      );
+      await repo.loginDemo();
     }
 
     final bootstrap = await repo.loadBootstrapData();

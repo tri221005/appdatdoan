@@ -51,7 +51,7 @@ final restaurantsProvider = Provider<List<Restaurant>>(
 );
 
 // -----------------------------------------------------------------------------
-// Auth Session State (backed by SQLite `users` + `app_settings`)
+// Auth Session State (backed by Supabase Auth + `profiles`)
 // -----------------------------------------------------------------------------
 
 class AuthState {
@@ -79,6 +79,16 @@ class AuthNotifier extends Notifier<AuthState> {
   }) async {
     final repo = ref.read(appRepositoryProvider);
     final result = await repo.login(identifier: identifier, password: password);
+    if (result.isSuccess) {
+      final workspace = await repo.loadUserWorkspace(result.user!.id);
+      state = AuthState(user: result.user, workspace: workspace);
+    }
+    return result;
+  }
+
+  Future<AuthResult> loginDemo() async {
+    final repo = ref.read(appRepositoryProvider);
+    final result = await repo.loginDemo();
     if (result.isSuccess) {
       final workspace = await repo.loadUserWorkspace(result.user!.id);
       state = AuthState(user: result.user, workspace: workspace);
@@ -122,7 +132,7 @@ final authProvider = NotifierProvider<AuthNotifier, AuthState>(
 );
 
 // -----------------------------------------------------------------------------
-// Delivery Addresses (SQLite `delivery_addresses`, per user)
+// Delivery Addresses (Supabase `delivery_addresses`, per user)
 // -----------------------------------------------------------------------------
 
 class DeliveryAddressState {
@@ -207,7 +217,7 @@ final deliveryAddressProvider =
 );
 
 // -----------------------------------------------------------------------------
-// Home Filters (SQLite `app_settings` for default dietary tags)
+// Home Filters (Supabase `profiles.default_dietary_tags`, per user)
 // -----------------------------------------------------------------------------
 
 class HomeFilterState {
@@ -241,7 +251,9 @@ class HomeFilterState {
 class HomeFilterNotifier extends Notifier<HomeFilterState> {
   @override
   HomeFilterState build() {
-    final defaults = ref.read(bootstrapDataProvider).defaultDietaryTags;
+    final defaults = ref.watch(
+      authProvider.select((s) => s.workspace.defaultDietaryTags),
+    );
     return HomeFilterState(selectedTags: defaults);
   }
 
@@ -261,9 +273,10 @@ class HomeFilterNotifier extends Notifier<HomeFilterState> {
       state = state.copyWith(isPeakHour: !state.isPeakHour);
 
   Future<void> saveCurrentTagsAsDefault() async {
+    final userId = ref.read(authProvider).user?.id;
     await ref
         .read(appRepositoryProvider)
-        .saveDefaultDietaryTags(state.selectedTags);
+        .saveDefaultDietaryTags(userId, state.selectedTags);
   }
 }
 
@@ -294,7 +307,7 @@ final filteredRestaurantsProvider = Provider<List<Restaurant>>((ref) {
 });
 
 // -----------------------------------------------------------------------------
-// Voucher Wallet (SQLite `vouchers`, per user)
+// Voucher Wallet (Supabase `vouchers`, per user)
 // -----------------------------------------------------------------------------
 
 class VoucherWalletNotifier extends Notifier<List<Voucher>> {
@@ -331,7 +344,7 @@ final voucherWalletProvider =
 );
 
 // -----------------------------------------------------------------------------
-// Group Cart (SQLite `cart_sessions` + `cart_items`, per user)
+// Group Cart (Supabase `cart_sessions` + `cart_items`, per user)
 // -----------------------------------------------------------------------------
 
 class CartNotifier extends Notifier<CartState> {
@@ -702,7 +715,7 @@ final cartPricingProvider = Provider<CartPricingSnapshot?>((ref) {
 });
 
 // -----------------------------------------------------------------------------
-// Orders (SQLite `orders`, `order_items`, `order_member_splits`, `order_issue_reports`)
+// Orders (Supabase `orders`, `order_items`, `order_member_splits`, `order_issue_reports`)
 // -----------------------------------------------------------------------------
 
 final orderAutoProgressIntervalProvider = Provider<Duration?>(
@@ -917,7 +930,7 @@ final ordersProvider = NotifierProvider<OrdersNotifier, List<FoodOrder>>(
   OrdersNotifier.new,
 );
 
-/// Derived spending & voucher savings summary synced with orders in SQLite.
+/// Derived spending & voucher savings summary synced with orders in Supabase.
 final userSpendingStatsProvider = Provider<UserSpendingStats>((ref) {
   final orders = ref.watch(ordersProvider);
   final spent = orders.fold<int>(0, (sum, o) => sum + o.grandTotalVnd);
@@ -931,11 +944,14 @@ final userSpendingStatsProvider = Provider<UserSpendingStats>((ref) {
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ref.read(bootstrapDataProvider).themeMode;
+  ThemeMode build() => ref.watch(
+        authProvider.select((s) => s.workspace.themeMode),
+      );
 
   Future<void> setThemeMode(ThemeMode mode) async {
     state = mode;
-    await ref.read(appRepositoryProvider).saveThemeMode(mode);
+    final userId = ref.read(authProvider).user?.id;
+    await ref.read(appRepositoryProvider).saveThemeMode(userId, mode);
   }
 }
 

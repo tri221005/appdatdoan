@@ -1,49 +1,100 @@
-import 'package:doan_app_dacdoan/data/app_database.dart';
-import 'package:doan_app_dacdoan/data/app_repository.dart';
+import 'package:doan_app_dacdoan/data/supabase_config.dart';
 import 'package:doan_app_dacdoan/domain/models/address.dart';
 import 'package:doan_app_dacdoan/domain/models/cart.dart';
 import 'package:doan_app_dacdoan/domain/models/group_order.dart';
 import 'package:doan_app_dacdoan/domain/models/order.dart';
 import 'package:doan_app_dacdoan/domain/models/payment.dart';
+import 'package:doan_app_dacdoan/domain/models/restaurant.dart';
 import 'package:doan_app_dacdoan/domain/models/voucher.dart';
-import 'package:doan_app_dacdoan/domain/services/password_hasher.dart';
+import 'package:doan_app_dacdoan/domain/services/auth_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/in_memory_app_repository.dart';
 
 void main() {
-  const fastHasher = PasswordHasher(iterations: 100);
-
-  setUpAll(() {
-    sqfliteFfiInit();
-  });
-
-  Future<(AppDatabase, AppRepository)> openTestRepo() async {
-    final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
-      customPath: inMemoryDatabasePath,
-      hasher: fastHasher,
-    );
-    return (db, AppRepository(db, hasher: fastHasher));
-  }
-
-  group('PasswordHasher (PBKDF2-HMAC-SHA256)', () {
-    test('salts every hash uniquely and verifies correctly', () {
-      final hash1 = fastHasher.hashPassword('MatKhau123!');
-      final hash2 = fastHasher.hashPassword('MatKhau123!');
-
-      expect(hash1, isNot(equals('MatKhau123!')));
-      expect(hash1, isNot(equals(hash2)));
-      expect(fastHasher.verifyPassword('MatKhau123!', hash1), isTrue);
-      expect(fastHasher.verifyPassword('MatKhau123!', hash2), isTrue);
-      expect(fastHasher.verifyPassword('SaiMatKhau', hash1), isFalse);
-      expect(fastHasher.verifyPassword('MatKhau123!', 'corrupted'), isFalse);
+  group('AuthValidator', () {
+    test('validates registration fields and normalizes phone numbers', () {
+      expect(AuthValidator.normalizePhone('0901-234 567'), '0901234567');
+      expect(
+        AuthValidator.validateRegistration(
+          fullName: 'A',
+          email: 'valid@example.com',
+          phone: '0901234567',
+          password: 'secret123',
+          confirmPassword: 'secret123',
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validateRegistration(
+          fullName: 'Nguyễn Minh An',
+          email: 'bad-email',
+          phone: '0901234567',
+          password: 'secret123',
+          confirmPassword: 'secret123',
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validateRegistration(
+          fullName: 'Nguyễn Minh An',
+          email: 'an@example.com',
+          phone: '12345',
+          password: 'secret123',
+          confirmPassword: 'secret123',
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validateRegistration(
+          fullName: 'Nguyễn Minh An',
+          email: 'an@example.com',
+          phone: '0901234567',
+          password: 'secret123',
+          confirmPassword: 'secret456',
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidator.validateRegistration(
+          fullName: 'Nguyễn Minh An',
+          email: 'an@example.com',
+          phone: '0901-234 567',
+          password: 'secret123',
+          confirmPassword: 'secret123',
+        ),
+        isNull,
+      );
     });
   });
 
-  group('SQLite AppDatabase & AppRepository', () {
+  group('SupabaseConfig', () {
+    test('rejects empty and placeholder values', () {
+      expect(
+        const SupabaseConfig(url: '', anonKey: '').isConfigured,
+        isFalse,
+      );
+      expect(
+        const SupabaseConfig(
+          url: 'https://YOUR_PROJECT_REF.supabase.co',
+          anonKey: 'YOUR_SUPABASE_ANON_KEY',
+        ).isConfigured,
+        isFalse,
+      );
+      expect(
+        const SupabaseConfig(
+          url: 'https://demo.supabase.co',
+          anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+        ).isConfigured,
+        isTrue,
+      );
+    });
+  });
+
+  group('AppRepository contract (InMemoryAppRepository)', () {
     test('seeds 8 restaurants with menu items and demo account', () async {
-      final (db, repo) = await openTestRepo();
-      addTearDown(db.close);
+      final repo = InMemoryAppRepository();
 
       final restaurants = await repo.loadRestaurants();
       expect(restaurants.length, 8);
@@ -53,23 +104,23 @@ void main() {
 
       // Demo login works with both email and phone.
       final byEmail = await repo.login(
-        identifier: AppDatabase.demoEmail,
-        password: AppDatabase.demoPasswordHint,
+        identifier: SupabaseConfig.demoEmail,
+        password: SupabaseConfig.demoPasswordHint,
       );
       expect(byEmail.isSuccess, isTrue);
-      expect(byEmail.user?.email, AppDatabase.demoEmail);
+      expect(byEmail.user?.email, SupabaseConfig.demoEmail);
 
       await repo.logout();
       final byPhone = await repo.login(
-        identifier: AppDatabase.demoPhone,
-        password: AppDatabase.demoPasswordHint,
+        identifier: SupabaseConfig.demoPhone,
+        password: SupabaseConfig.demoPasswordHint,
       );
       expect(byPhone.isSuccess, isTrue);
-      expect(byPhone.user?.phone, AppDatabase.demoPhone);
+      expect(byPhone.user?.phone, SupabaseConfig.demoPhone);
 
       // Wrong password rejected.
       final wrong = await repo.login(
-        identifier: AppDatabase.demoEmail,
+        identifier: SupabaseConfig.demoEmail,
         password: 'wrong-password',
       );
       expect(wrong.isSuccess, isFalse);
@@ -79,8 +130,7 @@ void main() {
     test(
       'registers user, rejects duplicate email/phone, and isolates data per user',
       () async {
-        final (db, repo) = await openTestRepo();
-        addTearDown(db.close);
+        final repo = InMemoryAppRepository();
 
         // Register User A.
         final regA = await repo.register(
@@ -124,7 +174,7 @@ void main() {
         expect(regB.isSuccess, isTrue);
         final userB = regB.user!;
 
-        // Save custom address, cart, compensation voucher, and hybrid group order for User A.
+        // Save custom address, cart, preferences, compensation voucher, and order for User A.
         final restaurants = await repo.loadRestaurants();
         final pho = restaurants.first;
         final dish = pho.menu.first;
@@ -138,6 +188,11 @@ void main() {
           lng: 106.6579,
         );
         await repo.insertCustomAddress(userA.id, customAddr);
+        await repo.saveThemeMode(userA.id, ThemeMode.dark);
+        await repo.saveDefaultDietaryTags(
+          userA.id,
+          {DietaryTag.eatClean, DietaryTag.lowOil},
+        );
 
         final compVoucher = Voucher(
           id: 'v_comp_1',
@@ -233,9 +288,14 @@ void main() {
           isPaid: true,
         );
 
-        // Verify User A workspace restores everything cleanly from SQLite.
+        // Verify User A workspace restores everything cleanly.
         final wsA = await repo.loadUserWorkspace(userA.id);
         expect(wsA.selectedAddress.label, 'Phòng Lab');
+        expect(wsA.themeMode, ThemeMode.dark);
+        expect(
+          wsA.defaultDietaryTags,
+          {DietaryTag.eatClean, DietaryTag.lowOil},
+        );
         expect(wsA.vouchers.any((v) => v.code == 'BU-NGUOI-999'), isTrue);
         expect(wsA.cart.totalQuantity, 2);
         expect(wsA.cart.groupRoom?.inviteCode, 'BN-TEST');
@@ -256,6 +316,8 @@ void main() {
         expect(wsB.cart.isEmpty, isTrue);
         expect(wsB.vouchers.any((v) => v.code == 'BU-NGUOI-999'), isFalse);
         expect(wsB.selectedAddress.label, DeliveryAddress.defaultHome.label);
+        expect(wsB.themeMode, ThemeMode.system);
+        expect(wsB.defaultDietaryTags, isEmpty);
         expect(wsB.stats.totalOrders, 0);
       },
     );

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/app_database.dart';
+import '../../../data/supabase_config.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 
@@ -50,6 +50,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           identifier: identifier ?? _identifierController.text,
           password: password ?? _loginPasswordController.text,
         );
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      _errorMessage = result.errorMessage;
+    });
+  }
+
+  Future<void> _handleDemoLogin() async {
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
+    final result = await ref.read(authProvider.notifier).loginDemo();
     if (!mounted) return;
     setState(() {
       _submitting = false;
@@ -136,7 +149,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     ),
                                   ),
                                   Text(
-                                    'Đặt đồ ăn minh bạch · SQLite Offline',
+                                    'Đặt đồ ăn minh bạch · Supabase Cloud',
                                     style: textTheme.bodySmall?.copyWith(
                                       color: Colors.white.withValues(alpha: 0.9),
                                     ),
@@ -252,14 +265,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Tài khoản trải nghiệm nhanh (đã nạp trong SQLite):',
+                              'Tài khoản trải nghiệm nhanh (Supabase Auth):',
                               style: textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Email: ${AppDatabase.demoEmail} · Mật khẩu: ${AppDatabase.demoPasswordHint}',
+                              'Email: ${SupabaseConfig.demoEmail} · Mật khẩu: ${SupabaseConfig.demoPasswordHint}',
                               style: textTheme.bodySmall?.copyWith(
                                 color: cs.onSurfaceVariant,
                               ),
@@ -268,13 +281,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             SizedBox(
                               width: double.infinity,
                               child: OutlinedButton.icon(
-                                onPressed: _submitting
-                                    ? null
-                                    : () => _handleLogin(
-                                          identifier: AppDatabase.demoEmail,
-                                          password:
-                                              AppDatabase.demoPasswordHint,
-                                        ),
+                                onPressed: _submitting ? null : _handleDemoLogin,
                                 icon: const Icon(Icons.flash_on_rounded),
                                 label: const Text('Đăng nhập nhanh tài khoản mẫu'),
                               ),

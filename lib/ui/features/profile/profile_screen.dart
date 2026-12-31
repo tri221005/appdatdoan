@@ -36,7 +36,7 @@ class ProfileScreen extends ConsumerWidget {
                 builder: (ctx) => AlertDialog(
                   title: const Text('Đăng xuất tài khoản?'),
                   content: const Text(
-                    'Toàn bộ đơn hàng, địa chỉ và ví mã của bạn đã được lưu an toàn trong SQLite.',
+                    'Toàn bộ đơn hàng, địa chỉ và ví mã của bạn đã được đồng bộ an toàn lên Supabase.',
                   ),
                   actions: [
                     TextButton(
@@ -89,7 +89,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          // SQLite Spending & Savings Summary Card.
+          // Supabase Spending & Savings Summary Card.
           Card(
             color: cs.primaryContainer.withValues(alpha: 0.35),
             child: Padding(
