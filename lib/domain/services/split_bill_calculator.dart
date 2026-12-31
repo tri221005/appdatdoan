@@ -136,5 +136,46 @@ class SplitBillCalculator {
       grandTotalVnd: breakdown.grandTotalVnd,
     );
   }
+
+  /// Formats a clean Vietnamese Zalo group settlement message with per-member
+  /// breakdown and paid/unpaid status.
+  String formatZaloSummaryVi({
+    required String roomName,
+    required String restaurantName,
+    required SplitBillSummary summary,
+    Map<String, bool> paidStatus = const {},
+  }) {
+    final buffer = StringBuffer()
+      ..writeln('🍜 BếpNhanh · Chia tiền phòng "$roomName"')
+      ..writeln('Quán: $restaurantName')
+      ..writeln('Tổng đơn: ${_formatVnd(summary.grandTotalVnd)}');
+
+    var unpaidTotal = 0;
+    for (final share in summary.shares) {
+      final isPaid = paidStatus[share.memberName] ?? false;
+      if (!isPaid) unpaidTotal += share.netPayableVnd;
+      final status = isPaid ? 'Đã trả' : 'Chưa trả';
+      buffer.writeln(
+        '- ${share.memberName} (${share.itemCount} món): '
+        '${_formatVnd(share.netPayableVnd)} [$status]',
+      );
+    }
+    buffer.write('Còn cần thu: ${_formatVnd(unpaidTotal)}');
+    return buffer.toString();
+  }
+
+  static String _formatVnd(int amountVnd) {
+    final digits = amountVnd.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      final remaining = digits.length - i;
+      buffer.write(digits[i]);
+      if (remaining > 1 && remaining % 3 == 1) {
+        buffer.write('.');
+      }
+    }
+    buffer.write('đ');
+    return buffer.toString();
+  }
 }
 

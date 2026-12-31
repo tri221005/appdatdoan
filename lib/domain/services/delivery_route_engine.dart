@@ -390,4 +390,18 @@ class DeliveryRouteEngine {
   }
 
   static double _toRad(double deg) => deg * math.pi / 180.0;
+
+  /// Estimates remaining delivery time in minutes from [snapshot.remainingMeters].
+  /// Returns `0` once delivered (`remainingMeters <= 0`), otherwise at least `1` minute.
+  int estimateRemainingMinutes(
+    ShipperSnapshot snapshot, {
+    double averageSpeedKmh = 22.0,
+  }) {
+    if (snapshot.remainingMeters <= 0 || snapshot.progress >= 0.99) {
+      return 0;
+    }
+    final speedKmh = averageSpeedKmh <= 0 ? 22.0 : averageSpeedKmh;
+    final metersPerMinute = (speedKmh * 1000.0) / 60.0;
+    return math.max(1, (snapshot.remainingMeters / metersPerMinute).ceil());
+  }
 }
