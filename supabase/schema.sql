@@ -433,3 +433,25 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- =============================================================================
+-- Role Grants (required for Supabase PostgREST anon & authenticated roles)
+-- =============================================================================
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.restaurants, public.menu_items to anon, authenticated;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.delivery_addresses,
+  public.vouchers,
+  public.cart_sessions,
+  public.cart_items,
+  public.orders,
+  public.order_items,
+  public.order_member_splits,
+  public.order_issue_reports
+to authenticated;
+
+grant usage, select on all sequences in schema public to authenticated;
